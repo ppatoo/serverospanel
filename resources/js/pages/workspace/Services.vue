@@ -45,7 +45,6 @@ import ServiceListGroupRow from '@/components/services/ServiceListGroupRow.vue';
 import type { StackAction } from '@/components/services/ServiceListGroupRow.vue';
 import ServiceListRow from '@/components/services/ServiceListRow.vue';
 import {
-    cpuOf,
     displayName,
     imageLabel,
     memoryOf,
@@ -287,15 +286,24 @@ function groupSortValueOf(
         case 'name':
             return entry.name.toLocaleLowerCase();
         case 'status':
-            return offline
+            return offline || entry.services.length === 0
                 ? null
                 : Math.min(
                       ...entry.services.map((service) =>
                           statusRank(service.status),
                       ),
                   );
-        case 'cpu':
-            return offline ? null : (cpuOf(stats) ?? null);
+        case 'cpu': {
+            if (offline) return null;
+            // Summed raw, not rounded (cpuOf rounds for display): a 10.4%
+            // group must not sort below a 10.2% service.
+            const values = stats
+                .map((stat) => stat?.cpu)
+                .filter((value): value is number => typeof value === 'number');
+            return values.length
+                ? values.reduce((sum, value) => sum + value, 0)
+                : null;
+        }
         case 'memory':
             return offline
                 ? null

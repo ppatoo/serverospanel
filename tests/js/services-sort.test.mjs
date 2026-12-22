@@ -180,12 +180,13 @@ await test('a group value sums its members and takes the worst status', () => {
         svc('db', 'failed', [5432]),
     ];
     const stats = [
-        stat({ cpu: 10, memUsed: 1000, startedAt: 900 }),
-        stat({ cpu: 4, memUsed: 500, startedAt: 100 }),
+        stat({ cpu: 10.5, memUsed: 1000, startedAt: 900 }),
+        stat({ cpu: 4.25, memUsed: 500, startedAt: 100 }),
     ];
 
     assert.equal(groupValue(services, stats, 'status', false, now), 0);
-    assert.equal(groupValue(services, stats, 'cpu', false, now), 14);
+    // Raw sum: rounding here would put a 10.4% group below a 10.2% service.
+    assert.equal(groupValue(services, stats, 'cpu', false, now), 14.75);
     assert.equal(groupValue(services, stats, 'memory', false, now), 1500);
     assert.equal(groupValue(services, stats, 'uptime', false, now), 100);
     assert.equal(groupValue(services, stats, 'ports', false, now), 5432);
@@ -207,4 +208,39 @@ await test('a group with no live stats has no value, so it sorts last', () => {
         null,
     );
     assert.equal(groupValue(services, [null, null], 'status', false, now), 2);
+});
+
+await test('an empty group has no value, so it stays last whichever way status sorts', () => {
+    const now = 1000;
+
+    assert.equal(groupValue([], [], 'status', false, now), null);
+    assert.equal(groupValue([], [], 'ports', false, now), null);
+
+    const rows = [
+        { name: 'empty', value: null },
+        { name: 'running', value: 1 },
+        { name: 'failed', value: 0 },
+    ];
+    assert.deepEqual(
+        names(
+            sortRows(
+                rows,
+                (r) => r.value,
+                (r) => r.name,
+                { key: 'status', dir: 'asc' },
+            ),
+        ),
+        ['failed', 'running', 'empty'],
+    );
+    assert.deepEqual(
+        names(
+            sortRows(
+                rows,
+                (r) => r.value,
+                (r) => r.name,
+                { key: 'status', dir: 'desc' },
+            ),
+        ),
+        ['running', 'failed', 'empty'],
+    );
 });

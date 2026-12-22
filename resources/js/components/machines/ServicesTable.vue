@@ -201,7 +201,13 @@ function sortedServices(list: Service[], now: number): Service[] {
     return sortRows(
         list,
         (service) =>
-            serviceValue(service, statFor(service), sort.value.key, false, now),
+            serviceValue(
+                { ...service, name: shownName(service) },
+                statFor(service),
+                sort.value.key,
+                false,
+                now,
+            ),
         shownName,
         sort.value,
     );

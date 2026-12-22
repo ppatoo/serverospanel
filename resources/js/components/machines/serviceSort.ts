@@ -97,6 +97,7 @@ export function lowestPort(ports: number[]): number | null {
 
 /** What a row needs to be sorted, without the Vue/i18n helpers. */
 export type SortableService = {
+    /** The name the row shows (its label, app, found name or name). */
     name: string;
     status: string;
     ports: number[];
@@ -152,7 +153,7 @@ export function groupValue(
         case 'name':
             return null;
         case 'status':
-            return offline
+            return offline || services.length === 0
                 ? null
                 : Math.min(...services.map((s) => statusRank(s.status)));
         case 'cpu': {
@@ -161,9 +162,9 @@ export function groupValue(
                 .map((stat) => stat?.cpu)
                 .filter((v): v is number => typeof v === 'number');
 
-            return values.length
-                ? Math.round(values.reduce((sum, v) => sum + v, 0))
-                : null;
+            // Summed raw, not rounded: rounding here would put a 10.4% group
+            // below a 10.2% service when sorting descending.
+            return values.length ? values.reduce((sum, v) => sum + v, 0) : null;
         }
         case 'memory': {
             if (offline) return null;
