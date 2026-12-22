@@ -259,6 +259,11 @@ class MachineUpdatesController extends Controller
             return ['name' => $m[1], 'from' => isset($m[3]) ? trim($m[3]) : null, 'to' => $m[2], 'security' => $isSecurity];
         }
 
+        // pacman -Qu: "name old-version -> new-version".
+        if (preg_match('/^(\S+)\s+(\S+)\s+->\s+(\S+)$/', trim($line), $m)) {
+            return ['name' => $m[1], 'from' => $m[2], 'to' => $m[3], 'security' => $isSecurity];
+        }
+
         $parts = preg_split('/\s+/', trim($line)) ?: [];
         $name = preg_replace('/\.(x86_64|aarch64|noarch|i686)$/', '', $parts[0] ?? $line);
         $isSecurity = $isSecurity || collect($security)->contains(fn ($s) => str_contains((string) $s, (string) $name));
