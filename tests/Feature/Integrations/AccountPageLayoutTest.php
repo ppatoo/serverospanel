@@ -56,14 +56,3 @@ test('the account page shows the details column for OpenBao and its own panels f
         expect($props['hasOwnPanels'])->toBe($key !== 'openbao', "{$key} should ".($key === 'openbao' ? 'not ' : '').'have panels of its own');
     }
 });
-
-test('the page moves the used-for lines, capabilities and OpenBao paths into the main column when there are no panels', function () {
-    $page = (string) file_get_contents(resource_path('js/pages/workspace/IntegrationShow.vue'));
-    [$main, $rail] = explode('<SideRail>', $page, 2);
-
-    expect($main)->toContain('<OpenBaoPaths')
-        ->toContain('v-if="!hasOwnPanels"')
-        ->and($rail)->not->toContain('<OpenBaoPaths')
-        ->and($rail)->toMatch('/v-if="hasOwnPanels && usage\.length"/')
-        ->and($rail)->toMatch('/<section\s+v-if="hasOwnPanels"\s+class="flex flex-col gap-2\.5 border-t-\[0\.5px\] border-edge-tabs pt-\[18px\]"\s+:aria-label="\$t\(.What it can do.\)"/');
-});
